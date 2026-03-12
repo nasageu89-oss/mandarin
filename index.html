@@ -1,147 +1,435 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Системное предупреждение</title>
+    <title>🦖 Динозаврик Гугла — офлайн-раннер</title>
     <style>
-        body {
+        * {
             margin: 0;
             padding: 0;
-            background-color: rgba(0,0,0,0.8);
-            font-family: 'Roboto', sans-serif;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #2b2b3a;
+            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
+            font-family: 'Courier New', Courier, monospace;
         }
-        .virus-dialog {
-            background-color: #ffffff;
-            width: 90%;
-            max-width: 350px;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            animation: shake 0.5s;
+        .game-container {
+            background: #f7f7f4;
+            border-radius: 2rem;
+            padding: 2rem 2rem 1.8rem;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-        .header {
-            background-color: #d32f2f;
-            color: white;
-            padding: 15px;
-            font-size: 20px;
-            font-weight: bold;
-            text-align: center;
-        }
-        .content {
-            padding: 20px;
-            text-align: center;
-        }
-        .icon {
-            font-size: 50px;
-            margin-bottom: 10px;
-        }
-        .message {
-            color: #333;
-            margin-bottom: 20px;
-        }
-        .warning {
-            background-color: #ffeb3b;
-            padding: 10px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            font-weight: bold;
-        }
-        .button {
-            background-color: #d32f2f;
-            color: white;
-            border: none;
-            padding: 12px 30px;
-            border-radius: 5px;
-            font-size: 16px;
-            width: 100%;
+        canvas {
+            display: block;
+            width: 800px;
+            height: 300px;
+            background: #eaece5;
+            border-radius: 28px;
+            box-shadow: inset 0 -4px 0 #acb4a5, 0 10px 10px rgba(0,0,0,0.2);
             cursor: pointer;
         }
-        .button:hover {
-            background-color: #b71c1c;
+        .info-panel {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            padding: 0 1rem;
+            font-size: 1.7rem;
+            font-weight: bold;
+            color: #3f4739;
+        }
+        .score {
+            background: #d0d8c9;
+            padding: 0.4rem 1.8rem;
+            border-radius: 40px;
+            box-shadow: inset 0 -3px 0 #9aa892;
+            letter-spacing: 2px;
+        }
+        button {
+            background: #3a4a3f;
+            border: none;
+            color: white;
+            font-family: inherit;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 0.5rem 2rem;
+            border-radius: 3rem;
+            box-shadow: 0 6px 0 #1f2a22, 0 8px 12px black;
+            cursor: pointer;
+            transition: 0.07s ease;
+            letter-spacing: 1px;
+        }
+        button:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #1f2a22, 0 5px 10px black;
+        }
+        .hint {
+            color: #5b684e;
+            font-size: 1.2rem;
+            margin-top: 0.8rem;
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+        }
+        .hint kbd {
+            background: #2d2d2d;
+            color: #f0e68c;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            box-shadow: inset 0 -2px 0 white;
         }
     </style>
 </head>
 <body>
-    <div class="virus-dialog" id="virusDialog">
-        <div class="header">⚠️ СИСТЕМА БЕЗОПАСНОСТИ</div>
-        <div class="content">
-            <div class="icon">📱💀</div>
-            <div class="message">
-                <strong>Обнаружена критическая угроза!</strong><br>
-                Ваше устройство заражено (3 вируса).<br>
-                Рекомендуется немедленная очистка.
-            </div>
-            <div class="warning">
-                Угроза: Android.FakeBank.245<br>
-                Статус: АКТИВЕН
-            </div>
-            <button class="button" onclick="prank()">ОЧИСТИТЬ УСТРОЙСТВО</button>
-        </div>
+<div class="game-container">
+    <canvas id="gameCanvas" width="800" height="300"></canvas>
+    <div class="info-panel">
+        <span class="score" id="scoreDisplay">0000</span>
+        <button id="restartButton">⟳ СТАРТ</button>
     </div>
+    <div class="hint">
+        <span>🦕 Пробел / тап — прыжок</span>
+        <kbd>␣</kbd>
+    </div>
+</div>
 
-    <script>
-        // Сразу после загрузки страницы - вибрируем, если возможно
-        if (navigator.vibrate) {
-            navigator.vibrate([500, 200, 500]); // Паттерн вибрации
+<script>
+    (function() {
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreSpan = document.getElementById('scoreDisplay');
+        const restartBtn = document.getElementById('restartButton');
+
+        // Размеры и физика
+        const GROUND_Y = 250;          // линия земли (от верха canvas)
+        const GRAVITY = 0.7;
+        const JUMP_FORCE = -14;
+        const DINO_WIDTH = 30;         // габаритный прямоугольник для коллизий
+        const DINO_HEIGHT = 42;
+        const DINO_X = 90;              // фикс. позиция по горизонтали
+
+        // Препятствия (кактусы)
+        const CACTUS_WIDTH = 18;
+        const CACTUS_HEIGHT = 38;
+        const MIN_CACTUS_INTERVAL = 90;  // минимальное расстояние между кактусами
+        const MAX_CACTUS_INTERVAL = 180;
+
+        // Состояние игры
+        let gameOver = false;
+        let score = 0;
+        let frame = 0;                  // счётчик кадров для генерации
+        let cactusList = [];
+        let baseSpeed = 5;               // скорость движения кактусов
+
+        // Динамика динозавра
+        let dinoY = GROUND_Y - DINO_HEIGHT;  // стоим на земле
+        let dinoVy = 0;
+        let isOnGround = true;
+
+        // Анимация (ноги динозавра)
+        let legWiggle = 0;
+
+        // requestAnimationFrame ID
+        let animFrame = null;
+
+        // ---------- Сброс игры в начальное состояние ----------
+        function resetGame() {
+            gameOver = false;
+            score = 0;
+            frame = 0;
+            cactusList = [];
+            dinoY = GROUND_Y - DINO_HEIGHT;
+            dinoVy = 0;
+            isOnGround = true;
+            legWiggle = 0;
+            updateScoreDisplay();
         }
 
-        function prank() {
-            // Меняем содержимое на "процесс очистки"
-            document.getElementById('virusDialog').innerHTML = `
-                <div class="header" style="background-color: #4caf50;">🛡️ ОЧИСТКА</div>
-                <div class="content">
-                    <div class="icon">🔍</div>
-                    <div class="message">
-                        Сканирование системы...<br>
-                        <span id="progress">0%</span>
-                    </div>
-                </div>
-            `;
-            
-            // Имитация прогресса
-            let progress = 0;
-            let interval = setInterval(function() {
-                progress += 10;
-                document.getElementById('progress').innerText = progress + '%';
-                
-                if (progress >= 100) {
-                    clearInterval(interval);
-                    document.getElementById('virusDialog').innerHTML = `
-                        <div class="header" style="background-color: #4caf50;">✅ ГОТОВО</div>
-                        <div class="content">
-                            <div class="icon">🎉</div>
-                            <div class="message">
-                                Вирусы удалены!<br>
-                                Ваше устройство в безопасности.
-                            </div>
-                            <button class="button" style="background-color: #4caf50;" onclick="window.close()">ЗАКРЫТЬ</button>
-                        </div>
-                    `;
-                    
-                    // Еще вибрация
-                    if (navigator.vibrate) {
-                        navigator.vibrate(1000);
-                    }
+        // ---------- Обновление счёта на экране ----------
+        function updateScoreDisplay() {
+            let str = String(Math.floor(score)).padStart(4, '0');
+            scoreSpan.textContent = str;
+        }
+
+        // ---------- Создание нового кактуса справа ----------
+        function spawnCactus() {
+            let cactus = {
+                x: canvas.width,
+                y: GROUND_Y - CACTUS_HEIGHT,   // нижняя грань на земле
+                width: CACTUS_WIDTH,
+                height: CACTUS_HEIGHT
+            };
+            cactusList.push(cactus);
+        }
+
+        // ---------- Проверка столкновения (AABB) ----------
+        function checkCollision(dinoRect, cactus) {
+            return (dinoRect.x < cactus.x + cactus.width &&
+                    dinoRect.x + dinoRect.width > cactus.x &&
+                    dinoRect.y < cactus.y + cactus.height &&
+                    dinoRect.y + dinoRect.height > cactus.y);
+        }
+
+        // ---------- Логика прыжка (вызываем из обработчика) ----------
+        function jump() {
+            if (gameOver) {
+                resetGame();          // если игра окончена — прыжок перезапускает
+                return;
+            }
+            // можно прыгать только стоя на земле
+            if (isOnGround) {
+                dinoVy = JUMP_FORCE;
+                isOnGround = false;
+            }
+        }
+
+        // ---------- Обновление игры (перед отрисовкой) ----------
+        function update() {
+            if (gameOver) return;
+
+            // 1. Физика динозавра
+            dinoVy += GRAVITY;
+            dinoY += dinoVy;
+
+            // Приземление
+            if (dinoY >= GROUND_Y - DINO_HEIGHT) {
+                dinoY = GROUND_Y - DINO_HEIGHT;
+                dinoVy = 0;
+                isOnGround = true;
+            } else {
+                isOnGround = false;
+            }
+
+            // 2. Движение кактусов влево
+            for (let i = cactusList.length - 1; i >= 0; i--) {
+                cactusList[i].x -= baseSpeed;
+
+                // Удаляем если ушли за левый край
+                if (cactusList[i].x + cactusList[i].width < 0) {
+                    cactusList.splice(i, 1);
                 }
-            }, 300);
+            }
+
+            // 3. Появление новых кактусов (по кадрам)
+            //    Используем счётчик frame, генерируем с интервалом от 70 до 140 кадров
+            if (frame % 80 === 0 && !gameOver) {   // примерно 1 раз в 80 кадров (при 60fps ~1.3c)
+                // проверяем, чтобы последний кактус не был слишком близко
+                if (cactusList.length === 0 || cactusList[cactusList.length - 1].x < canvas.width - 300) {
+                    spawnCactus();
+                }
+            }
+
+            // 4. Подсчёт очков (время)
+            score += 0.3;   // медленно растет
+            updateScoreDisplay();
+
+            // 5. Ускорение с течением времени (сложность)
+            baseSpeed = 5 + Math.floor(score / 400);  // максимум до ~10
+
+            // 6. Проверка коллизий
+            const dinoRect = {
+                x: DINO_X,
+                y: dinoY,
+                width: DINO_WIDTH,
+                height: DINO_HEIGHT
+            };
+
+            for (let cactus of cactusList) {
+                if (checkCollision(dinoRect, cactus)) {
+                    gameOver = true;
+                    break;
+                }
+            }
+
+            // эффект ног (для анимации)
+            legWiggle = (legWiggle + 1) % 12;
         }
 
-        // Блокируем кнопку "Назад" в браузере (частично)
-        history.pushState(null, null, location.href);
-        window.onpopstate = function() {
-            history.go(1);
-            alert('Нельзя покинуть страницу до завершения сканирования!');
-        };
-    </script>
+        // ---------- Отрисовка ----------
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Небо (градиент)
+            let sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            sky.addColorStop(0, '#c6d9f0');
+            sky.addColorStop(0.7, '#e2e9d0');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Земля (линия и текстура)
+            ctx.fillStyle = '#9aa87d';
+            ctx.fillRect(0, GROUND_Y, canvas.width, 5);
+            ctx.fillStyle = '#7b8a63';
+            ctx.fillRect(0, GROUND_Y + 5, canvas.width, 12);
+
+            // Детали земли (мелкие камешки)
+            ctx.fillStyle = '#5e6b49';
+            for (let i = 0; i < 10; i++) {
+                let x = (frame * 2 + i * 70) % canvas.width;
+                ctx.beginPath();
+                ctx.arc(x, GROUND_Y + 8, 2 + (i % 3), 0, Math.PI);
+                ctx.fill();
+            }
+
+            // ----- Рисуем кактусы (зеленые, с деталями) -----
+            ctx.shadowColor = '#3f5130';
+            ctx.shadowBlur = 6;
+            for (let cactus of cactusList) {
+                // основной ствол
+                ctx.fillStyle = '#3b6e3b';
+                ctx.fillRect(cactus.x, cactus.y, cactus.width, cactus.height);
+
+                // боковые отростки (кактусовый узор)
+                ctx.fillStyle = '#2b8c2b';
+                ctx.fillRect(cactus.x - 5, cactus.y + 8, 6, 10);
+                ctx.fillRect(cactus.x + cactus.width - 1, cactus.y + 20, 6, 12);
+
+                // колючки (точки)
+                ctx.fillStyle = '#e5ffc7';
+                ctx.shadowBlur = 3;
+                for (let k = 0; k < 4; k++) {
+                    ctx.beginPath();
+                    ctx.arc(cactus.x + 3 + (k * 3), cactus.y + 10 + k * 8, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // ----- Динозавр (с любовью) -----
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = '#4f4f3a';
+
+            // тело (основной объём)
+            ctx.fillStyle = '#4f4f4f';
+            ctx.fillRect(DINO_X + 4, dinoY + 6, 22, 28);   // спина
+
+            // животик светлее
+            ctx.fillStyle = '#6b6b6b';
+            ctx.fillRect(DINO_X + 8, dinoY + 12, 14, 20);
+
+            // голова (характерный выступ)
+            ctx.fillStyle = '#3a3a3a';
+            ctx.fillRect(DINO_X + 24, dinoY - 2, 14, 18);
+            // глаз
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(DINO_X + 32, dinoY + 4, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#1b1b2c';
+            ctx.beginPath();
+            ctx.arc(DINO_X + 34, dinoY + 4, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // хвостик (маленький)
+            ctx.fillStyle = '#3a3a3a';
+            ctx.fillRect(DINO_X - 4, dinoY + 22, 8, 8);
+
+            // ноги (с анимацией бега на земле)
+            ctx.fillStyle = '#2f2f2f';
+            if (!isOnGround) {
+                // в прыжке ноги поджаты
+                ctx.fillRect(DINO_X + 4, dinoY + 32, 8, 10);
+                ctx.fillRect(DINO_X + 16, dinoY + 32, 8, 10);
+            } else {
+                // бег — ноги двигаются
+                let shift = legWiggle < 6 ? 2 : -2;
+                ctx.fillRect(DINO_X + 4, dinoY + 34, 8, 8);
+                ctx.fillRect(DINO_X + 16, dinoY + 34, 8, 8);
+                ctx.fillStyle = '#a9875a';
+                ctx.fillRect(DINO_X + 6, dinoY + 42, 4, 6);
+                ctx.fillRect(DINO_X + 18, dinoY + 42, 4, 6);
+            }
+
+            // гребешок на спине
+            ctx.fillStyle = '#555555';
+            ctx.beginPath();
+            ctx.moveTo(DINO_X + 12, dinoY - 2);
+            ctx.lineTo(DINO_X + 20, dinoY - 8);
+            ctx.lineTo(DINO_X + 28, dinoY - 2);
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+
+            // ----- Game Over сообщение -----
+            if (gameOver) {
+                ctx.font = 'bold 38px "Courier New", monospace';
+                ctx.fillStyle = '#331111';
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#8b0000';
+                ctx.fillText('GAME OVER', 280, 150);
+                ctx.shadowBlur = 0;
+                ctx.font = 'bold 20px monospace';
+                ctx.fillStyle = '#2b3d2b';
+                ctx.fillText('нажми ПРОБЕЛ', 330, 210);
+            }
+        }
+
+        // ---------- Главный игровой цикл ----------
+        function gameLoop() {
+            if (!gameOver) {
+                update();
+            }
+            draw();
+
+            frame = (frame + 1) % 1000;   // ограничиваем, чтобы не улететь в бесконечность
+            animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // ---------- Обработчики событий ----------
+        function handleKeydown(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();   // предотвращаем прокрутку страницы
+                jump();
+            }
+        }
+
+        // клик по canvas / тап тоже работает как прыжок
+        function handleCanvasClick() {
+            jump();
+        }
+
+        // перезапуск по кнопке
+        restartBtn.addEventListener('click', () => {
+            resetGame();
+            // если игра была окончена, сброс уже произойдёт
+        });
+
+        // Запрет скролла пробелом (глобально)
+        window.addEventListener('keydown', function(e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+            }
+        });
+
+        // Основные слушатели
+        document.addEventListener('keydown', handleKeydown);
+        canvas.addEventListener('click', handleCanvasClick);
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();   // мобильные тачи не должны зуммировать
+            jump();
+        });
+
+        // Запуск игры
+        resetGame(); // начальные значения
+        gameLoop();
+
+        // Остановка цикла при выгрузке (хороший тон)
+        window.addEventListener('beforeunload', () => {
+            if (animFrame) cancelAnimationFrame(animFrame);
+        });
+    })();
+</script>
 </body>
 </html>
