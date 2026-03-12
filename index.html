@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Системное предупреждение</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: rgba(0,0,0,0.8);
+            font-family: 'Roboto', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .virus-dialog {
+            background-color: #ffffff;
+            width: 90%;
+            max-width: 350px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .header {
+            background-color: #d32f2f;
+            color: white;
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .content {
+            padding: 20px;
+            text-align: center;
+        }
+        .icon {
+            font-size: 50px;
+            margin-bottom: 10px;
+        }
+        .message {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .warning {
+            background-color: #ffeb3b;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .button {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            width: 100%;
+            cursor: pointer;
+        }
+        .button:hover {
+            background-color: #b71c1c;
+        }
+    </style>
+</head>
+<body>
+    <div class="virus-dialog" id="virusDialog">
+        <div class="header">⚠️ СИСТЕМА БЕЗОПАСНОСТИ</div>
+        <div class="content">
+            <div class="icon">📱💀</div>
+            <div class="message">
+                <strong>Обнаружена критическая угроза!</strong><br>
+                Ваше устройство заражено (3 вируса).<br>
+                Рекомендуется немедленная очистка.
+            </div>
+            <div class="warning">
+                Угроза: Android.FakeBank.245<br>
+                Статус: АКТИВЕН
+            </div>
+            <button class="button" onclick="prank()">ОЧИСТИТЬ УСТРОЙСТВО</button>
+        </div>
+    </div>
+
+    <script>
+        // Сразу после загрузки страницы - вибрируем, если возможно
+        if (navigator.vibrate) {
+            navigator.vibrate([500, 200, 500]); // Паттерн вибрации
+        }
+
+        function prank() {
+            // Меняем содержимое на "процесс очистки"
+            document.getElementById('virusDialog').innerHTML = `
+                <div class="header" style="background-color: #4caf50;">🛡️ ОЧИСТКА</div>
+                <div class="content">
+                    <div class="icon">🔍</div>
+                    <div class="message">
+                        Сканирование системы...<br>
+                        <span id="progress">0%</span>
+                    </div>
+                </div>
+            `;
+            
+            // Имитация прогресса
+            let progress = 0;
+            let interval = setInterval(function() {
+                progress += 10;
+                document.getElementById('progress').innerText = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    document.getElementById('virusDialog').innerHTML = `
+                        <div class="header" style="background-color: #4caf50;">✅ ГОТОВО</div>
+                        <div class="content">
+                            <div class="icon">🎉</div>
+                            <div class="message">
+                                Вирусы удалены!<br>
+                                Ваше устройство в безопасности.
+                            </div>
+                            <button class="button" style="background-color: #4caf50;" onclick="window.close()">ЗАКРЫТЬ</button>
+                        </div>
+                    `;
+                    
+                    // Еще вибрация
+                    if (navigator.vibrate) {
+                        navigator.vibrate(1000);
+                    }
+                }
+            }, 300);
+        }
+
+        // Блокируем кнопку "Назад" в браузере (частично)
+        history.pushState(null, null, location.href);
+        window.onpopstate = function() {
+            history.go(1);
+            alert('Нельзя покинуть страницу до завершения сканирования!');
+        };
+    </script>
+</body>
+</html>
